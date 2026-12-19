@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bryze Browser</title>
+  <style>
+    :root {
+      --bg: #EFECE6;
+      --bar: #E6E2DA;
+      --page: #FAF9F6;
+      --ink: #141413;
+      --muted: #6E6B64;
+      --rule: #CFCAC0;
+      --accent: #C82819;
+      --accent-glow: rgba(200, 40, 25, 0.32);
+      --hover: #DCD7CD;
+      --sans: "Segoe UI Variable", "Bahnschrift", "Inter", system-ui, sans-serif;
+      --mono: "Cascadia Code", "IBM Plex Mono", Consolas, monospace;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-exit: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+      border: 1px solid var(--rule);
+    }
+
+    .tabbar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 46px;
+      padding: 6px 12px;
+      background: color-mix(in srgb, var(--bar) 88%, transparent);
+      backdrop-filter: blur(18px) saturate(160%);
+      border-bottom: 1px solid var(--rule);
+      -webkit-app-region: drag;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      padding: 0 12px 0 6px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--page) 76%, transparent);
+      border: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      -webkit-app-region: no-drag;
+      flex: 0 0 auto;
+    }
+
+    .brand-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--ink);
+      color: var(--page);
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+
+    .tabs {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+      -webkit-app-region: no-drag;
+    }
+
+    .tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 30px;
+      min-width: 118px;
+      max-width: 225px;
+      padding: 0 10px 0 12px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--rule) 85%, transparent);
+      background: color-mix(in srgb, var(--bg) 62%, transparent);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      overflow: hidden;
+      transition:
+        transform 0.28s var(--ease-spring),
+        background 0.22s var(--ease-spring),
+        color 0.2s,
+        border-color 0.22s,
+        box-shadow 0.28s var(--ease-spring);
+    }
+
+    .tab:hover {
+      background: var(--hover);
+      color: var(--ink);
+      border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+      transform: translateY(-1.5px) scale(1.015);
+    }
+
+    .tab:active {
+      transform: scale(0.95);
+    }
+
+    .tab.active {
+      background: var(--page);
+      color: var(--ink);
+      border-color: color-mix(in srgb, var(--accent) 52%, var(--rule));
+      box-shadow:
+        0 0 0 2px color-mix(in srgb, var(--accent) 14%, transparent),
+        0 6px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .tab.tab-open {
+      animation: pillOpen 0.4s var(--ease-spring) both;
+    }
+
+    @keyframes pillOpen {
+      0% { opacity: 0; transform: translateX(-14px) scale(0.7); }
+      60% { opacity: 1; transform: translateX(2px) scale(1.05); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    .tab.closing {
+      animation: pillClose 0.24s var(--ease-exit) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes pillClose {
+      0% { opacity: 1; transform: scale(1); }
+      100% {
+        opacity: 0;
+        transform: scale(0.6);
+        max-width: 0;
+        min-width: 0;
+        padding: 0;
+        margin: 0;
+        border-width: 0;
+      }
+    }
+
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .tab-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+    }
+
+    .tab-close {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.2s, color 0.2s, transform 0.24s var(--ease-spring);
+    }
+
+    .tab-close:hover {
+      background: color-mix(in srgb, var(--accent) 18%, var(--hover));
+      color: var(--ink);
+      transform: rotate(90deg);
+    }
+
+    .tab-blob-bridge {
+      position: absolute;
+      top: 50%;
+      height: 28px;
+      margin-top: -14px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--page) 80%, var(--accent) 20%);
+      box-shadow: 0 0 14px var(--accent-glow);
+      pointer-events: none;
+      animation: blobBridge 0.4s var(--ease-spring) forwards;
+    }
+
+    @keyframes blobBridge {
+      0% { opacity: 0.9; transform: translateX(0) scaleX(0.4); }
+      60% { opacity: 0.7; transform: translateX(calc(var(--dx, 0px) * 0.75)) scaleX(1.15); }
+      100% { opacity: 0; transform: translateX(var(--dx, 0px)) scaleX(0.6); }
+    }
+
+    .icon-btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--page) 74%, transparent);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+      flex: 0 0 auto;
+      transition: transform 0.22s var(--ease-spring), background 0.2s, border-color 0.2s;
+    }
+
+    .icon-btn:hover {
+      background: var(--hover);
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn.active {
+      background: var(--ink);
+      color: var(--page);
+      border-color: var(--ink);
+    }
+
+    .win-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 4px;
+      -webkit-app-region: no-drag;
+      flex: 0 0 auto;
+    }
+
+    #btn-close:hover {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .nav-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--bar);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .omnibox {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--page) 85%, transparent);
+      backdrop-filter: blur(16px);
+      transition: border-color 0.22s, box-shadow 0.28s var(--ease-spring);
+    }
+
+    .omnibox:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    .omnibox .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    #url-bar {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      min-width: 0;
+    }
+
+    .bookmark-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      background: color-mix(in srgb, var(--bg) 92%, transparent);
+      border-bottom: 1px solid var(--rule);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .bookmark-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .bm-filter {
+      height: 22px;
+      width: 130px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--page);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      outline: 0;
+      flex: 0 0 auto;
+    }
+
+    .bm-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 22px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--page);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.2s, transform 0.2s var(--ease-spring);
+    }
+
+    .bm-chip:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .bm-del {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      cursor: pointer;
+      padding: 0 1px;
+    }
+
+    .bm-del:hover {
+      color: var(--accent);
+    }
+
+    .progress-rail {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+      transition: width 0.25s var(--ease-spring), opacity 0.3s;
+    }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+    }
+
+    .views {
+      flex: 1;
+      display: flex;
+      gap: 1px;
+      background: var(--rule);
+      min-width: 0;
+      position: relative;
+    }
+
+    .pane {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      background: var(--page);
+    }
+
+    .pane.secondary {
+      display: none;
+    }
+
+    .views.split .pane.secondary {
+      display: block;
+    }
+
+    .pane-label {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      z-index: 4;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--bar) 84%, transparent);
+      backdrop-filter: blur(8px);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    webview {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+    }
+
+    webview.active {
+      display: flex;
+    }
+
+    .drawer {
+      width: 340px;
+      border-left: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--bar) 88%, transparent);
+      backdrop-filter: blur(24px) saturate(160%);
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .drawer.open {
+      display: flex;
+    }
+
+    .drawer-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .drawer-tab {
+      flex: 1;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--page);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .drawer-tab.active {
+      background: var(--ink);
+      color: var(--page);
+      border-color: var(--ink);
+    }
+
+    .drawer-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer-panel.active {
+      display: flex;
+    }
+
+    .drawer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .drawer-section:last-child {
+      border-bottom: 0;
+    }
+
+    .drawer-title {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .stock-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .stock-btn {
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--rule);
+      background: var(--page);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .stock-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid var(--page);
+      box-shadow: 0 0 0 1px var(--rule);
+      cursor: pointer;
+    }
+
+    .swatch.active {
+      box-shadow: 0 0 0 2px var(--ink);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    textarea#scratchpad {
+      width: 100%;
+      min-height: 165px;
+      resize: vertical;
+      border-radius: 14px;
+      border: 1px solid var(--rule);
+      background: var(--page);
+      color: var(--ink);
+      padding: 10px 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      outline: 0;
+    }
+
+    textarea#scratchpad:focus {
+      border-color: var(--accent);
+    }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .list-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--rule);
+      background: var(--page);
+      font-size: 11.5px;
+    }
+
+    .list-card-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .list-card-title {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-card-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-strip {
+      height: 24px;
+      padding: 0 12px;
+      background: var(--bar);
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="tabbar">
+      <div class="brand-pill"><span class="brand-badge">BY</span><span>Bryze</span></div>
+      <div class="tabs" id="tabs"></div>
+      <button class="icon-btn" id="btn-new-tab" type="button" title="New Tab (Ctrl+T)">+</button>
+      <button class="icon-btn" id="btn-dup-tab" type="button" title="Duplicate Tab">DUP</button>
+      <button class="icon-btn" id="btn-split" type="button" title="Split View">SPLIT</button>
+      <button class="icon-btn" id="btn-swap-panes" type="button" title="Swap Split Panes">SWAP</button>
+      <button class="icon-btn" id="btn-drawer" type="button" title="Studio Drawer">STUDIO</button>
+      <div class="win-controls">
+        <button class="icon-btn" id="btn-min" type="button" title="Minimize">─</button>
+        <button class="icon-btn" id="btn-max" type="button" title="Maximize">□</button>
+        <button class="icon-btn" id="btn-close" type="button" title="Close">✕</button>
+      </div>
+    </div>
+
+    <div class="nav-strip">
+      <button class="icon-btn" id="btn-back" type="button" title="Back">←</button>
+      <button class="icon-btn" id="btn-fwd" type="button" title="Forward">→</button>
+      <button class="icon-btn" id="btn-reload" type="button" title="Reload">↻</button>
+      <div class="omnibox">
+        <span class="badge" id="proto-badge">BRYZE</span>
+        <input id="url-bar" type="text" placeholder="Enter URL or search..." />
+      </div>
+      <button class="icon-btn" id="btn-bookmark" type="button" title="Bookmark Current Tab">★</button>
+      <button class="icon-btn" id="btn-home" type="button" title="New Tab">IDX</button>
+    </div>
+
+    <div class="bookmark-bar" id="bookmark-bar" aria-label="Bookmarks"></div>
+
+    <div class="progress-rail">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="workspace">
+      <div class="views" id="views">
+        <div class="pane primary" id="pane-primary">
+          <span class="pane-label">Primary</span>
+        </div>
+        <div class="pane secondary" id="pane-secondary">
+          <span class="pane-label">Secondary</span>
+        </div>
+      </div>
+
+      <aside class="drawer" id="drawer" aria-label="Bryze Studio">
+        <div class="drawer-tabs">
+          <button class="drawer-tab active" data-panel="theme" type="button">Theme</button>
+          <button class="drawer-tab" data-panel="sessions" type="button">Sessions</button>
+          <button class="drawer-tab" data-panel="history" type="button">History</button>
+        </div>
+
+        <div class="drawer-panel active" id="panel-theme">
+          <div class="drawer-section">
+            <div class="drawer-title">Paper Stock</div>
+            <div class="stock-grid">
+              <button class="stock-btn" data-stock="swiss" type="button">Swiss Rag</button>
+              <button class="stock-btn" data-stock="news" type="button">Broadsheet</button>
+              <button class="stock-btn" data-stock="draft" type="button">Blueprint</button>
+              <button class="stock-btn" data-stock="carbon" type="button">Carbon</button>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="drawer-title">Signal Ink</div>
+            <div class="swatches" id="swatches"></div>
+            <label class="toggle-row">
+              <span>Custom Hex</span>
+              <input id="accent-picker" type="color" value="#C82819" />
+            </label>
+            <label class="toggle-row">
+              <span>Editorial Serif</span>
+              <input id="serif-toggle" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="drawer-section">
+            <div class="drawer-title">Scratchpad (Synced to Index)</div>
+            <textarea id="scratchpad" placeholder="Quick notes, commands, ideas..."></textarea>
+          </div>
+        </div>
+
+        <div class="drawer-panel" id="panel-sessions">
+          <div class="drawer-section">
+            <div class="drawer-title">Workspace Snapshots</div>
+            <button class="icon-btn" id="btn-save-session" type="button">Save Current Tabs</button>
+            <div class="list-stack" id="session-list"></div>
+          </div>
+        </div>
+
+        <div class="drawer-panel" id="panel-history">
+          <div class="drawer-section">
+            <div class="drawer-title">Recent Navigations</div>
+            <button class="icon-btn" id="btn-clear-history" type="button">Clear History</button>
+            <div class="list-stack" id="history-list"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="status-strip">
+      <span id="status-left">Bryze Shell · Ready</span>
+      <span id="status-right">Tabs: 1</span>
+    </footer>
+  </div>
+
+  <script>
+    const NEWTAB_URL = new URL('./newtab.html', location.href).href;
+    const STOCKS = {
+      swiss:  { bg: '#EFECE6', bar: '#E6E2DA', page: '#FAF9F6', ink: '#141413', muted: '#6E6B64', rule: '#CFCAC0', hover: '#DCD7CD' },
+      news:   { bg: '#E5DEC9', bar: '#D9D1B8', page: '#F3EFE4', ink: '#1C1915', muted: '#635B4F', rule: '#BCAE92', hover: '#CEC4AB' },
+      draft:  { bg: '#DCE4EC', bar: '#CED8E3', page: '#EEF3F7', ink: '#0F1E2E', muted: '#4A6075', rule: '#B0C0D0', hover: '#C2CDD9' },
+      carbon: { bg: '#141413', bar: '#1E1D1B', page: '#111110', ink: '#EFECE6', muted: '#8E8A82', rule: '#2E2D2A', hover: '#2A2926' }
+    };
+    const INK_PRESETS = ['#C82819', '#1D4ED8', '#0F766E', '#B45309', '#7C3AED', '#141413'];
+
+    let state = { stock: 'swiss', accent: '#C82819', serif: false };
+    try {
+      const saved = JSON.parse(localStorage.getItem('bryze.widgets.v2') || '{}');
+      state = {
+        stock: STOCKS[saved.stock] ? saved.stock : 'swiss',
+        accent: saved.accent || '#C82819',
+        serif: Boolean(saved.serif)
+      };
+    } catch {}
+
+    let bookmarks = [
+      { title: 'GitHub', url: 'https://github.com' },
+      { title: 'YouTube', url: 'https://www.youtube.com' },
+      { title: 'Wikipedia', url: 'https://www.wikipedia.org' }
+    ];
+    try {
+      const parsedBm = JSON.parse(localStorage.getItem('bryze.bookmarks.v1') || 'null');
+      if (Array.isArray(parsedBm)) bookmarks = parsedBm;
+    } catch {}
+
+    let sessions = [];
+    try {
+      const parsedSessions = JSON.parse(localStorage.getItem('bryze.sessions.v1') || '[]');
+      if (Array.isArray(parsedSessions)) sessions = parsedSessions;
+    } catch {}
+
+    let historyLog = [];
+    try {
+      const parsedHistory = JSON.parse(localStorage.getItem('bryze.history.v1') || '[]');
+      if (Array.isArray(parsedHistory)) historyLog = parsedHistory;
+    } catch {}
+
+    let bookmarkFilter = '';
+
+    function isDarkHex(hex) {
+      const clean = String(hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) < 70;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return `rgba(200, 40, 25, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function buildThemePayload() {
+      return { ...(STOCKS[state.stock] || STOCKS.swiss), accent: state.accent, serif: state.serif };
+    }
+
+    const tabs = [];
+    let activeTabId = null;
+    let secondaryTabId = null;
+    let splitMode = false;
+    let nextId = 1;
+
+    const tabsEl = document.getElementById('tabs');
+    const viewsEl = document.getElementById('views');
+    const panePrimary = document.getElementById('pane-primary');
+    const paneSecondary = document.getElementById('pane-secondary');
+    const urlBar = document.getElementById('url-bar');
+    const protoBadge = document.getElementById('proto-badge');
+    const progressFill = document.getElementById('progress-fill');
+    const bookmarkBar = document.getElementById('bookmark-bar');
+
+    function broadcastTheme() {
+      const payload = buildThemePayload();
+      const root = document.documentElement.style;
+      for (const k of ['bg', 'bar', 'page', 'ink', 'muted', 'rule', 'hover', 'accent']) {
+        root.setProperty(`--${k}`, payload[k]);
+      }
+      root.setProperty('--accent-glow', hexToRgba(isDarkHex(payload.accent) ? payload.ink : payload.accent, 0.32));
+      root.setProperty('--sans', payload.serif ? '"Iowan Old Style", Georgia, serif' : '"Segoe UI Variable", "Bahnschrift", "Inter", system-ui, sans-serif');
+
+      localStorage.setItem('bryze.widgets.v2', JSON.stringify(state));
+      document.querySelectorAll('.stock-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.stock === state.stock));
+      document.querySelectorAll('.swatch').forEach(sw => sw.classList.toggle('active', sw.dataset.color.toLowerCase() === state.accent.toLowerCase()));
+      document.getElementById('accent-picker').value = /^#[0-9a-fA-F]{6}$/.test(state.accent) ? state.accent : '#C82819';
+      document.getElementById('serif-toggle').checked = state.serif;
+
+      tabs.forEach(t => {
+        try { t.primaryWv.contentWindow?.postMessage({ type: 'bryze:theme', payload }, '*'); } catch {}
+        try { t.secondaryWv.contentWindow?.postMessage({ type: 'bryze:theme', payload }, '*'); } catch {}
+      });
+    }
+
+    function normalizeNavInput(raw) {
+      const v = String(raw || '').trim();
+      if (!v || v === 'bryze://newtab' || v === 'about:newtab') return NEWTAB_URL;
+      if (/^(https?:\/\/|file:\/\/)/i.test(v)) return v;
+      if (!v.includes(' ') && /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(v)) return `https://${v}`;
+      return `https://www.google.com/search?q=${encodeURIComponent(v)}`;
+    }
+
+    function recordHistory(title, url) {
+      if (!url || url === NEWTAB_URL) return;
+      historyLog.unshift({ title: title || url, url, at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      historyLog = historyLog.slice(0, 60);
+      localStorage.setItem('bryze.history.v1', JSON.stringify(historyLog));
+      renderHistory();
+    }
+
+    function animateBlob(prevId, newId) {
+      if (!prevId) return;
+      requestAnimationFrame(() => {
+        const els = [...tabsEl.querySelectorAll('.tab[data-id]')];
+        const prevEl = els.find(e => Number(e.dataset.id) === prevId);
+        const newEl = els.find(e => Number(e.dataset.id) === newId);
+        if (!prevEl || !newEl) return;
+        newEl.classList.add('tab-open');
+        newEl.addEventListener('animationend', () => newEl.classList.remove('tab-open'), { once: true });
+
+        const bridge = document.createElement('div');
+        bridge.className = 'tab-blob-bridge';
+        const dx = (newEl.offsetLeft + newEl.offsetWidth * 0.5) - (prevEl.offsetLeft + prevEl.offsetWidth * 0.5);
+        bridge.style.left = `${prevEl.offsetLeft}px`;
+        bridge.style.width = `${Math.max(32, prevEl.offsetWidth)}px`;
+        bridge.style.setProperty('--dx', `${dx}px`);
+        tabsEl.appendChild(bridge);
+        bridge.addEventListener('animationend', () => bridge.remove(), { once: true });
+      });
+    }
+
+    function createTab(url = NEWTAB_URL, makeActive = true) {
+      const prevId = activeTabId;
+      const id = nextId++;
+
+      const primaryWv = document.createElement('webview');
+      primaryWv.src = url;
+      primaryWv.setAttribute('allowpopups', '');
+      panePrimary.appendChild(primaryWv);
+
+      const secondaryWv = document.createElement('webview');
+      secondaryWv.src = NEWTAB_URL;
+      secondaryWv.setAttribute('allowpopups', '');
+      paneSecondary.appendChild(secondaryWv);
+
+      const tab = { id, title: 'Bryze Index', url, primaryWv, secondaryWv, closing: false };
+      tabs.push(tab);
+
+      primaryWv.addEventListener('dom-ready', () => {
+        const payload = buildThemePayload();
+        primaryWv.executeJavaScript?.(`window.postMessage(${JSON.stringify({ type: 'bryze:theme', payload })}, '*');`).catch(() => {});
+      });
+      primaryWv.addEventListener('page-title-updated', (e) => {
+        tab.title = e.title || 'Untitled';
+        renderTabs();
+      });
+      primaryWv.addEventListener('did-navigate', (e) => {
+        tab.url = e.url;
+        if (tab.id === activeTabId) syncOmnibox(e.url);
+        recordHistory(tab.title, e.url);
+      });
+      primaryWv.addEventListener('did-start-loading', () => {
+        if (tab.id === activeTabId) {
+          progressFill.style.opacity = '1';
+          progressFill.style.width = '45%';
+        }
+      });
+      primaryWv.addEventListener('did-stop-loading', () => {
+        if (tab.id === activeTabId) {
+          progressFill.style.width = '100%';
+          setTimeout(() => {
+            progressFill.style.opacity = '0';
+            progressFill.style.width = '0%';
+          }, 220);
+        }
+      });
+
+      if (makeActive) {
+        activateTab(id);
+        animateBlob(prevId, id);
+      } else {
+        renderTabs();
+      }
+    }
+
+    function syncOmnibox(url) {
+      const isIndex = url === NEWTAB_URL || url.endsWith('/newtab.html');
+      protoBadge.textContent = isIndex ? 'INDEX' : url.startsWith('https://') ? 'HTTPS' : 'WEB';
+      urlBar.value = isIndex ? 'bryze://newtab' : url;
+      document.getElementById('status-left').textContent = isIndex ? 'Bryze Index · Local Start' : url;
+    }
+
+    function activateTab(id) {
+      activeTabId = id;
+      if (splitMode && (!secondaryTabId || secondaryTabId === id)) {
+        secondaryTabId = tabs.find(t => t.id !== id)?.id || id;
+      }
+      tabs.forEach(t => {
+        t.primaryWv.classList.toggle('active', t.id === activeTabId);
+        t.secondaryWv.classList.toggle('active', splitMode && t.id === secondaryTabId);
+      });
+      const cur = tabs.find(t => t.id === id);
+      if (cur) syncOmnibox(cur.primaryWv.getURL?.() || cur.url);
+      renderTabs();
+    }
+
+    function closeTab(id) {
+      if (tabs.filter(t => !t.closing).length <= 1) return;
+      const idx = tabs.findIndex(t => t.id === id);
+      if (idx === -1 || tabs[idx].closing) return;
+      tabs[idx].closing = true;
+      renderTabs();
+
+      const el = tabsEl.querySelector(`.tab[data-id="${id}"]`);
+      const done = () => {
+        const i = tabs.findIndex(t => t.id === id);
+        if (i !== -1) {
+          const [removed] = tabs.splice(i, 1);
+          removed.primaryWv.remove();
+          removed.secondaryWv.remove();
+        }
+        if (activeTabId === id) activateTab(tabs[Math.max(0, i - 1)].id);
+        else renderTabs();
+      };
+      if (el) {
+        el.addEventListener('animationend', done, { once: true });
+        setTimeout(done, 280);
+      } else {
+        done();
+      }
+    }
+
+    function renderTabs() {
+      const bridges = [...tabsEl.querySelectorAll('.tab-blob-bridge')];
+      tabsEl.innerHTML = '';
+      tabs.forEach(t => {
+        const el = document.createElement('div');
+        el.className = `tab ${t.id === activeTabId ? 'active' : ''} ${t.closing ? 'closing' : ''}`;
+        el.dataset.id = String(t.id);
+        el.onclick = () => { if (!t.closing) activateTab(t.id); };
+
+        const dot = document.createElement('span');
+        dot.className = 'tab-dot';
+        if (t.id !== activeTabId) dot.style.opacity = '0.35';
+
+        const title = document.createElement('span');
+        title.className = 'tab-title';
+        title.textContent = t.title;
+
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'tab-close';
+        close.textContent = '×';
+        close.onclick = (ev) => { ev.stopPropagation(); closeTab(t.id); };
+
+        el.append(dot, title, close);
+        tabsEl.appendChild(el);
+      });
+      bridges.forEach(b => tabsEl.appendChild(b));
+      document.getElementById('status-right').textContent = `Tabs: ${tabs.length}${splitMode ? ' · SPLIT' : ''}`;
+    }
+
+    function renderBookmarks() {
+      bookmarkBar.innerHTML = '';
+      const filterInput = document.createElement('input');
+      filterInput.className = 'bm-filter';
+      filterInput.placeholder = 'Filter bookmarks...';
+      filterInput.value = bookmarkFilter;
+      filterInput.oninput = () => {
+        bookmarkFilter = filterInput.value;
+        renderBookmarks();
+      };
+      bookmarkBar.appendChild(filterInput);
+
+      bookmarks
+        .map((bm, idx) => ({ bm, idx }))
+        .filter(({ bm }) => !bookmarkFilter || bm.title.toLowerCase().includes(bookmarkFilter.toLowerCase()) || bm.url.toLowerCase().includes(bookmarkFilter.toLowerCase()))
+        .forEach(({ bm, idx }) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'bm-chip';
+          const label = document.createElement('span');
+          label.textContent = bm.title;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'bm-del';
+          del.textContent = '×';
+          del.onclick = (ev) => {
+            ev.stopPropagation();
+            bookmarks.splice(idx, 1);
+            localStorage.setItem('bryze.bookmarks.v1', JSON.stringify(bookmarks));
+            renderBookmarks();
+          };
+          chip.append(label, del);
+          chip.onclick = () => {
+            const w = activeWv();
+            if (w) w.src = bm.url;
+          };
+          bookmarkBar.appendChild(chip);
+        });
+    }
+
+    function renderSessions() {
+      const list = document.getElementById('session-list');
+      list.innerHTML = '';
+      sessions.forEach((sess, i) => {
+        const card = document.createElement('div');
+        card.className = 'list-card';
+        const meta = document.createElement('div');
+        meta.className = 'list-card-meta';
+        meta.innerHTML = `<div class="list-card-title">${sess.name}</div><div class="list-card-sub">${sess.urls.length} tabs · ${sess.savedAt}</div>`;
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'icon-btn';
+        openBtn.textContent = 'OPEN';
+        openBtn.onclick = () => sess.urls.forEach((u, idx) => createTab(u, idx === 0));
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'icon-btn';
+        delBtn.textContent = '×';
+        delBtn.onclick = () => {
+          sessions.splice(i, 1);
+          localStorage.setItem('bryze.sessions.v1', JSON.stringify(sessions));
+          renderSessions();
+        };
+        card.append(meta, openBtn, delBtn);
+        list.appendChild(card);
+      });
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      list.innerHTML = '';
+      historyLog.forEach((entry) => {
+        const card = document.createElement('div');
+        card.className = 'list-card';
+        const meta = document.createElement('div');
+        meta.className = 'list-card-meta';
+        meta.innerHTML = `<div class="list-card-title">${entry.title}</div><div class="list-card-sub">${entry.at} · ${entry.url}</div>`;
+        const goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.className = 'icon-btn';
+        goBtn.textContent = 'GO';
+        goBtn.onclick = () => { const w = activeWv(); if (w) w.src = entry.url; };
+        card.append(meta, goBtn);
+        list.appendChild(card);
+      });
+    }
+
+    const activeWv = () => tabs.find(t => t.id === activeTabId)?.primaryWv;
+
+    document.getElementById('btn-new-tab').onclick = () => createTab(NEWTAB_URL, true);
+    document.getElementById('btn-dup-tab').onclick = () => createTab(activeWv()?.getURL?.() || NEWTAB_URL, true);
+    document.getElementById('btn-split').onclick = (e) => {
+      splitMode = !splitMode;
+      e.currentTarget.classList.toggle('active', splitMode);
+      viewsEl.classList.toggle('split', splitMode);
+      if (splitMode && tabs.length < 2) createTab('https://github.com', false);
+      activateTab(activeTabId);
+    };
+    document.getElementById('btn-swap-panes').onclick = () => {
+      if (!splitMode || tabs.length < 2) return;
+      const oldActive = activeTabId;
+      activateTab(secondaryTabId || tabs[0].id);
+      secondaryTabId = oldActive;
+      activateTab(activeTabId);
+    };
+    document.getElementById('btn-bookmark').onclick = () => {
+      const cur = tabs.find(t => t.id === activeTabId);
+      if (!cur) return;
+      const url = cur.primaryWv.getURL?.() || cur.url;
+      if (url === NEWTAB_URL) return;
+      bookmarks.push({ title: cur.title || new URL(url).hostname, url });
+      localStorage.setItem('bryze.bookmarks.v1', JSON.stringify(bookmarks));
+      renderBookmarks();
+    };
+    document.getElementById('btn-home').onclick = () => { const w = activeWv(); if (w) w.src = NEWTAB_URL; };
+    document.getElementById('btn-back').onclick = () => { const w = activeWv(); if (w?.canGoBack?.()) w.goBack(); };
+    document.getElementById('btn-fwd').onclick = () => { const w = activeWv(); if (w?.canGoForward?.()) w.goForward(); };
+    document.getElementById('btn-reload').onclick = () => activeWv()?.reload?.();
+
+    urlBar.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const w = activeWv();
+        if (w) w.src = normalizeNavInput(urlBar.value);
+      }
+    });
+
+    const drawer = document.getElementById('drawer');
+    const btnDrawer = document.getElementById('btn-drawer');
+    btnDrawer.onclick = () => {
+      drawer.classList.toggle('open');
+      btnDrawer.classList.toggle('active', drawer.classList.contains('open'));
+    };
+
+    document.querySelectorAll('.drawer-tab').forEach(tabBtn => {
+      tabBtn.onclick = () => {
+        document.querySelectorAll('.drawer-tab').forEach(b => b.classList.toggle('active', b === tabBtn));
+        document.querySelectorAll('.drawer-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabBtn.dataset.panel}`));
+      };
+    });
+
+    document.getElementById('btn-save-session').onclick = () => {
+      sessions.unshift({
+        name: `Workspace #${sessions.length + 1}`,
+        urls: tabs.map(t => t.primaryWv.getURL?.() || t.url),
+        savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      sessions = sessions.slice(0, 12);
+      localStorage.setItem('bryze.sessions.v1', JSON.stringify(sessions));
+      renderSessions();
+    };
+
+    document.getElementById('btn-clear-history').onclick = () => {
+      historyLog = [];
+      localStorage.setItem('bryze.history.v1', '[]');
+      renderHistory();
+    };
+
+    document.querySelectorAll('.stock-btn').forEach(btn => {
+      btn.onclick = () => { state.stock = btn.dataset.stock; broadcastTheme(); };
+    });
+
+    const swatchesEl = document.getElementById('swatches');
+    INK_PRESETS.forEach(hex => {
+      const sw = document.createElement('button');
+      sw.type = 'button';
+      sw.className = 'swatch';
+      sw.dataset.color = hex;
+      sw.style.background = hex;
+      sw.onclick = () => { state.accent = hex; broadcastTheme(); };
+      swatchesEl.appendChild(sw);
+    });
+
+    document.getElementById('accent-picker').oninput = (e) => { state.accent = e.target.value; broadcastTheme(); };
+    document.getElementById('serif-toggle').onchange = (e) => { state.serif = e.target.checked; broadcastTheme(); };
+
+    const pad = document.getElementById('scratchpad');
+    pad.value = localStorage.getItem('bryze.scratchpad') || '';
+    pad.oninput = () => localStorage.setItem('bryze.scratchpad', pad.value);
+
+    const sendWin = (action) => {
+      if (window.bryzeWin?.send) return window.bryzeWin.send(action);
+      if (action === 'close') window.close();
+    };
+    document.getElementById('btn-min').onclick = () => sendWin('minimize');
+    document.getElementById('btn-max').onclick = () => sendWin('maximize');
+    document.getElementById('btn-close').onclick = () => sendWin('close');
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') { e.preventDefault(); createTab(NEWTAB_URL, true); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w') { e.preventDefault(); if (activeTabId !== null) closeTab(activeTabId); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') { e.preventDefault(); urlBar.focus(); urlBar.select(); }
+    });
+
+    renderBookmarks();
+    renderSessions();
+    renderHistory();
+    createTab(NEWTAB_URL, true);
+    broadcastTheme();
+  </script>
+</body>
+</html>

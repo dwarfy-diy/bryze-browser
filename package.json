@@ -1,0 +1,31 @@
+{
+  "name": "bryze-browser",
+  "version": "0.1.0",
+  "description": "Bryze custom desktop browser shell",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --dir"
+  },
+  "build": {
+    "appId": "ch.bryze.browser",
+    "productName": "Bryze Browser",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "newtab.html",
+      "icon.ico"
+    ],
+    "win": {
+      "target": "dir",
+      "icon": "icon.ico"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bryze Index</title>
+  <style>
+    :root {
+      --bg: #EFECE6;
+      --bar: #E6E2DA;
+      --page: #FAF9F6;
+      --ink: #141413;
+      --muted: #6E6B64;
+      --rule: #CFCAC0;
+      --accent: #C82819;
+      --accent-glow: rgba(200, 40, 25, 0.32);
+      --hover: #DCD7CD;
+      --sans: "Segoe UI Variable", "Bahnschrift", "Inter", system-ui, sans-serif;
+      --mono: "Cascadia Code", "IBM Plex Mono", Consolas, monospace;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--page);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.35s var(--ease-spring), color 0.25s var(--ease-spring);
+    }
+
+    .page {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      padding: 18px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(72px);
+      opacity: 0.16;
+      transition: background 0.45s var(--ease-spring);
+    }
+
+    .orb-a {
+      width: 420px;
+      height: 420px;
+      top: -120px;
+      right: -80px;
+      background: var(--accent);
+    }
+
+    .orb-b {
+      width: 340px;
+      height: 340px;
+      bottom: -110px;
+      left: 8%;
+      background: var(--ink);
+      opacity: 0.08;
+    }
+
+    .watermark {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: clamp(101px, 28vw, 364px);
+      line-height: 0.85;
+      letter-spacing: -0.05em;
+      color: var(--ink);
+      opacity: 0.065;
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+      transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) scale(var(--sc, 1)) rotate(var(--rot, 0deg));
+      will-change: transform;
+      z-index: 0;
+    }
+
+    .ripple {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent);
+      background: var(--accent-glow);
+      pointer-events: none;
+      z-index: 2;
+      animation: rippleOut 0.72s var(--ease-spring) forwards;
+    }
+
+    @keyframes rippleOut {
+      0% { opacity: 0.75; transform: scale(0.4); }
+      100% { opacity: 0; transform: scale(9.5); }
+    }
+
+    .top-rule,
+    .foot-rule,
+    .content {
+      position: relative;
+      z-index: 1;
+    }
+
+    .top-rule {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .top-left,
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      margin-right: 8px;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .pill-action {
+      height: 24px;
+      padding: 0 10px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg) 72%, transparent);
+      backdrop-filter: blur(12px);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.24s var(--ease-spring), border-color 0.2s, background 0.2s;
+    }
+
+    .pill-action:hover {
+      border-color: var(--ink);
+      background: var(--hover);
+      transform: translateY(-1px);
+    }
+
+    .pill-action.active {
+      background: var(--ink);
+      color: var(--page);
+      border-color: var(--ink);
+    }
+
+    .content {
+      width: 100%;
+      max-width: 860px;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: auto 0;
+    }
+
+    .hero-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: clamp(32px, 4.5vw, 52px);
+      font-weight: 400;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    .mode-readout {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 4px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg) 65%, transparent);
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 52px;
+      padding: 0 14px 0 20px;
+      background: color-mix(in srgb, var(--page) 64%, transparent);
+      backdrop-filter: blur(22px) saturate(180%);
+      border: 1.5px solid color-mix(in srgb, var(--accent) 72%, transparent);
+      border-radius: 999px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 0 18px var(--accent-glow),
+        0 12px 32px rgba(0, 0, 0, 0.08);
+      transition: transform 0.3s var(--ease-spring), box-shadow 0.35s var(--ease-spring), border-color 0.25s;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent);
+      transform: scale(1.012);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 0 28px var(--accent-glow),
+        0 16px 40px rgba(0, 0, 0, 0.14);
+    }
+
+    .search-box .prefix {
+      font-family: var(--mono);
+      color: var(--accent);
+      font-weight: 700;
+      min-width: 18px;
+      text-align: center;
+    }
+
+    #q {
+      flex: 1;
+      height: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      min-width: 0;
+    }
+
+    .search-hint {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--bg) 70%, transparent);
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tag-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-btn {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .tag-btn.active {
+      background: var(--ink);
+      color: var(--page);
+      border-color: var(--ink);
+    }
+
+    .chips,
+    .add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 12px 0 14px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg) 68%, transparent);
+      backdrop-filter: blur(14px);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.28s var(--ease-spring), border-color 0.22s;
+    }
+
+    .chip-btn:hover {
+      transform: translateY(-1.5px);
+      border-color: var(--ink);
+    }
+
+    .chip-tag {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+    }
+
+    .chip-x {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .add-row input,
+    .add-row select {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--page) 74%, transparent);
+      color: var(--ink);
+      font-size: 12.5px;
+      outline: 0;
+      min-width: 120px;
+    }
+
+    .add-row button {
+      height: 36px;
+      padding: 0 18px;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--bg) 68%, transparent);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .add-row button:hover {
+      background: var(--ink);
+      color: var(--page);
+    }
+
+    .desk-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .desk-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .desk-card {
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--bg) 62%, transparent);
+      backdrop-filter: blur(16px);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .desk-label {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .desk-value {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .desk-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .utility-strip {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .utility-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mini-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--page) 68%, transparent);
+      backdrop-filter: blur(12px);
+    }
+
+    .mini-box input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    .mini-out {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .palette-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12vh;
+      z-index: 20;
+    }
+
+    .palette-backdrop.open {
+      display: flex;
+    }
+
+    .palette {
+      width: min(620px, 92vw);
+      border-radius: 22px;
+      border: 1px solid var(--rule);
+      background: color-mix(in srgb, var(--page) 86%, transparent);
+      backdrop-filter: blur(28px);
+      overflow: hidden;
+      animation: paletteIn 0.28s var(--ease-sheet) both;
+    }
+
+    @keyframes paletteIn {
+      from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .palette-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .palette-top .prefix {
+      font-family: var(--mono);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    #palette-input {
+      flex: 1;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .palette-list {
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .palette-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12.5px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .palette-item:hover,
+    .palette-item.selected {
+      background: var(--hover);
+    }
+
+    .palette-kbd {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .foot-rule {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-layer">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+  </div>
+  <div class="watermark" id="wm">BRYZE</div>
+
+  <div class="page">
+    <header class="top-rule">
+      <div class="top-left">
+        <span><i class="dot"></i>Bryze / Index</span>
+        <span id="clock">--:--</span>
+        <span id="date-label">---</span>
+      </div>
+      <div class="top-right">
+        <button class="pill-action" id="btn-focus" type="button">25:00 Focus</button>
+        <button class="pill-action" id="btn-spring" type="button">Turbo LERP</button>
+        <button class="pill-action" id="btn-palette" type="button">Cmd+K</button>
+        <button class="pill-action" id="btn-pulse" type="button">Ripple</button>
+        <button class="pill-action" id="btn-export" type="button">Export</button>
+        <button class="pill-action" id="btn-import" type="button">Import</button>
+        <input id="import-file" type="file" accept="application/json" hidden />
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="hero-row">
+        <h1>Direct inquiry.</h1>
+        <span class="mode-readout" id="mode-readout">MODE: DOMAIN / SEARCH</span>
+      </div>
+
+      <div class="search-box">
+        <span class="prefix" id="q-prefix">/</span>
+        <input id="q" type="text" placeholder="Search, ? query, !gh rust, or jump to domain" autofocus />
+        <span class="search-hint" id="q-stats">0 chars</span>
+      </div>
+
+      <div class="filter-bar">
+        <div class="tag-group" id="tag-group"></div>
+        <span class="desk-sub" id="shortcut-count">0 shortcuts</span>
+      </div>
+
+      <div class="chips" id="chips"></div>
+
+      <form class="add-row" id="add-form">
+        <input id="label" type="text" placeholder="Label" required />
+        <input id="url" type="text" placeholder="example.ch" required />
+        <select id="tag">
+          <option value="dev">dev</option>
+          <option value="media">media</option>
+          <option value="docs">docs</option>
+          <option value="misc">misc</option>
+        </select>
+        <button type="submit">ADD</button>
+      </form>
+
+      <div class="utility-strip">
+        <div class="mini-box">
+          <span class="desk-label">CALC</span>
+          <input id="calc-input" type="text" placeholder="e.g. (1920 * 1080) / 1000" />
+          <span class="mini-out" id="calc-out">0</span>
+        </div>
+        <div class="mini-box">
+          <span class="desk-label">PAD</span>
+          <input id="quick-pad" type="text" placeholder="Append quick note to scratchpad..." />
+          <button class="pill-action" id="btn-save-pad" type="button">Save</button>
+        </div>
+      </div>
+
+      <section class="desk-grid" aria-label="Workspace telemetry">
+        <div class="desk-card">
+          <span class="desk-label">Scratchpad Sync</span>
+          <span class="desk-value" id="pad-words">0 words</span>
+          <span class="desk-sub" id="pad-preview">Empty local buffer</span>
+        </div>
+        <div class="desk-card">
+          <span class="desk-label">Watermark Spring</span>
+          <span class="desk-value" id="wm-speed">LERP 0.075</span>
+          <span class="desk-sub" id="wm-coords">dx 0px · dy 0px</span>
+        </div>
+        <div class="desk-card">
+          <span class="desk-label">Quick Bangs</span>
+          <span class="desk-value">? · !gh · !yt</span>
+          <span class="desk-sub">Search, GitHub, YouTube, Wiki</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot-rule">
+      <span id="status-toast">Keys: Ctrl+K · Ctrl+T · Ctrl+L</span>
+      <span id="theme-readout">Stock: swiss</span>
+      <span>Chromium / Electron</span>
+    </footer>
+  </div>
+
+  <div class="palette-backdrop" id="palette-backdrop" aria-hidden="true">
+    <div class="palette" role="dialog" aria-label="Command Palette">
+      <div class="palette-top">
+        <span class="prefix">></span>
+        <input id="palette-input" type="text" placeholder="Jump to shortcut, switch stock, or trigger ripple..." />
+        <span class="palette-kbd">ESC</span>
+      </div>
+      <div class="palette-list" id="palette-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SHORTCUTS = [
+      { label: 'GitHub', url: 'https://github.com', tag: 'dev' },
+      { label: 'YouTube', url: 'https://www.youtube.com', tag: 'media' },
+      { label: 'Wikipedia', url: 'https://www.wikipedia.org', tag: 'docs' }
+    ];
+    const STOCKS = {
+      swiss:  { bg: '#EFECE6', bar: '#E6E2DA', page: '#FAF9F6', ink: '#141413', muted: '#6E6B64', rule: '#CFCAC0', hover: '#DCD7CD' },
+      news:   { bg: '#E5DEC9', bar: '#D9D1B8', page: '#F3EFE4', ink: '#1C1915', muted: '#635B4F', rule: '#BCAE92', hover: '#CEC4AB' },
+      draft:  { bg: '#DCE4EC', bar: '#CED8E3', page: '#EEF3F7', ink: '#0F1E2E', muted: '#4A6075', rule: '#B0C0D0', hover: '#C2CDD9' },
+      carbon: { bg: '#141413', bar: '#1E1D1B', page: '#111110', ink: '#EFECE6', muted: '#8E8A82', rule: '#2E2D2A', hover: '#2A2926' }
+    };
+
+    function setToast(msg) {
+      const el = document.getElementById('status-toast');
+      el.textContent = msg;
+      clearTimeout(setToast._t);
+      setToast._t = setTimeout(() => { el.textContent = 'Keys: Ctrl+K · Ctrl+T · Ctrl+L'; }, 2800);
+    }
+
+    function normalizeUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return null;
+      const withScheme = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+      try {
+        const u = new URL(withScheme);
+        return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function looksLikeDomain(q) {
+      if (/\s/.test(q) || /^\d+(\.\d+)+$/.test(q)) return false;
+      return /^https?:\/\//i.test(q) || /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#].*)?$/i.test(q);
+    }
+
+    let shortcuts = DEFAULT_SHORTCUTS;
+    try {
+      const parsed = JSON.parse(localStorage.getItem('bryze.shortcuts.v1') || 'null');
+      if (Array.isArray(parsed) && parsed.length) {
+        shortcuts = parsed
+          .filter(x => x && x.label && x.url)
+          .map(x => ({
+            label: String(x.label).trim(),
+            url: normalizeUrl(x.url) || 'https://example.com',
+            tag: String(x.tag || 'misc').trim() || 'misc'
+          }));
+      }
+    } catch {}
+
+    let activeTag = 'all';
+    let turboSpring = false;
+
+    const tagsEl = document.getElementById('tag-group');
+    const chipsEl = document.getElementById('chips');
+    const countEl = document.getElementById('shortcut-count');
+    const qInput = document.getElementById('q');
+    const qPrefix = document.getElementById('q-prefix');
+    const qStats = document.getElementById('q-stats');
+    const modeReadout = document.getElementById('mode-readout');
+
+    function saveShortcuts() {
+      localStorage.setItem('bryze.shortcuts.v1', JSON.stringify(shortcuts));
+    }
+
+    function renderTags() {
+      const uniqueTags = ['all', ...new Set(shortcuts.map(s => s.tag || 'misc'))];
+      if (!uniqueTags.includes(activeTag)) activeTag = 'all';
+      tagsEl.innerHTML = '';
+      uniqueTags.forEach(tag => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `tag-btn ${activeTag === tag ? 'active' : ''}`;
+        b.textContent = tag;
+        b.onclick = () => {
+          activeTag = tag;
+          renderTags();
+          renderChips();
+        };
+        tagsEl.appendChild(b);
+      });
+    }
+
+    function renderChips() {
+      chipsEl.innerHTML = '';
+      const filtered = activeTag === 'all' ? shortcuts : shortcuts.filter(s => (s.tag || 'misc') === activeTag);
+      countEl.textContent = `${filtered.length} / ${shortcuts.length} shortcuts`;
+      filtered.forEach((s) => {
+        const realIdx = shortcuts.indexOf(s);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip-btn';
+        const lbl = document.createElement('span');
+        lbl.textContent = s.label;
+        const tg = document.createElement('span');
+        tg.className = 'chip-tag';
+        tg.textContent = s.tag || 'misc';
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'chip-x';
+        x.textContent = '×';
+        x.onclick = (ev) => {
+          ev.stopPropagation();
+          if (realIdx !== -1) {
+            shortcuts.splice(realIdx, 1);
+            saveShortcuts();
+            renderTags();
+            renderChips();
+            setToast(`Removed ${s.label}`);
+          }
+        };
+        b.append(lbl, tg, x);
+        b.onclick = () => {
+          const target = normalizeUrl(s.url);
+          if (target) location.href = target;
+        };
+        chipsEl.appendChild(b);
+      });
+    }
+
+    document.getElementById('add-form').onsubmit = (e) => {
+      e.preventDefault();
+      const label = document.getElementById('label').value.trim();
+      const url = normalizeUrl(document.getElementById('url').value);
+      const tag = document.getElementById('tag').value || 'misc';
+      if (!label || !url) return;
+      shortcuts.push({ label, url, tag });
+      saveShortcuts();
+      e.target.reset();
+      renderTags();
+      renderChips();
+      setToast(`Added ${label}`);
+    };
+
+    function resolveQuery(raw) {
+      const q = raw.trim();
+      if (!q) return null;
+      if (/^!gh\s+/i.test(q)) return `https://github.com/search?q=${encodeURIComponent(q.replace(/^!gh\s+/i, ''))}`;
+      if (/^!yt\s+/i.test(q)) return `https://www.youtube.com/results?search_query=${encodeURIComponent(q.replace(/^!yt\s+/i, ''))}`;
+      if (/^!w\s+/i.test(q)) return `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(q.replace(/^!w\s+/i, ''))}`;
+      if (/^(\?|s:)\s*/i.test(q)) return `https://www.google.com/search?q=${encodeURIComponent(q.replace(/^(\?|s:)\s*/i, ''))}`;
+      return looksLikeDomain(q)
+        ? (normalizeUrl(q) || `https://www.google.com/search?q=${encodeURIComponent(q)}`)
+        : `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
+
+    function updateQueryMode() {
+      const raw = qInput.value;
+      const trimmed = raw.trim();
+      qStats.textContent = `${raw.length} chars`;
+      if (/^!gh\s+/i.test(trimmed)) { qPrefix.textContent = 'GH'; modeReadout.textContent = 'MODE: GITHUB BANG'; }
+      else if (/^!yt\s+/i.test(trimmed)) { qPrefix.textContent = 'YT'; modeReadout.textContent = 'MODE: YOUTUBE BANG'; }
+      else if (/^!w\s+/i.test(trimmed)) { qPrefix.textContent = 'W'; modeReadout.textContent = 'MODE: WIKI BANG'; }
+      else if (/^(\?|s:)\s*/i.test(trimmed)) { qPrefix.textContent = '?'; modeReadout.textContent = 'MODE: WEB SEARCH'; }
+      else { qPrefix.textContent = '/'; modeReadout.textContent = 'MODE: DOMAIN / SEARCH'; }
+    }
+
+    qInput.addEventListener('input', () => {
+      updateQueryMode();
+      typingShift = -Math.min(44, qInput.value.length * 1.8);
+    });
+    qInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const t = resolveQuery(qInput.value);
+        if (t) location.href = t;
+      }
+    });
+
+    const calcInput = document.getElementById('calc-input');
+    const calcOut = document.getElementById('calc-out');
+    calcInput.addEventListener('input', () => {
+      const expr = calcInput.value.trim();
+      if (!expr) { calcOut.textContent = '0'; return; }
+      if (!/^[0-9+\-*/().%\s]+$/.test(expr)) { calcOut.textContent = 'ERR'; return; }
+      try {
+        const val = Function(`"use strict"; return (${expr});`)();
+        calcOut.textContent = Number.isFinite(val) ? String(Math.round(val * 10000) / 10000) : 'ERR';
+      } catch {
+        calcOut.textContent = 'ERR';
+      }
+    });
+
+    const quickPad = document.getElementById('quick-pad');
+    document.getElementById('btn-save-pad').onclick = () => {
+      const line = quickPad.value.trim();
+      if (!line) return;
+      const existing = localStorage.getItem('bryze.scratchpad') || '';
+      localStorage.setItem('bryze.scratchpad', existing ? `${existing}\n${line}` : line);
+      quickPad.value = '';
+      tick();
+      setToast('Saved to scratchpad');
+    };
+
+    function spawnRipple(x, y) {
+      const el = document.createElement('div');
+      el.className = 'ripple';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove(), { once: true });
+    }
+
+    document.getElementById('btn-pulse').onclick = () => {
+      spawnRipple(window.innerWidth * 0.5, window.innerHeight * 0.5);
+      curS += 0.08;
+    };
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('button, input, select, form, .palette')) {
+        spawnRipple(e.clientX, e.clientY);
+      }
+    });
+
+    const btnSpring = document.getElementById('btn-spring');
+    btnSpring.onclick = () => {
+      turboSpring = !turboSpring;
+      btnSpring.classList.toggle('active', turboSpring);
+      document.getElementById('wm-speed').textContent = turboSpring ? 'LERP 0.19' : 'LERP 0.075';
+      setToast(turboSpring ? 'Turbo spring enabled' : 'Standard spring enabled');
+    };
+
+    document.getElementById('btn-export').onclick = () => {
+      const blob = new Blob([JSON.stringify(shortcuts, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bryze-shortcuts.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      setToast('Exported shortcuts JSON');
+    };
+
+    const importFile = document.getElementById('import-file');
+    document.getElementById('btn-import').onclick = () => importFile.click();
+    importFile.onchange = () => {
+      const file = importFile.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '[]'));
+          if (Array.isArray(data) && data.length) {
+            const cleaned = data
+              .filter(x => x && x.label && x.url)
+              .map(x => ({
+                label: String(x.label).trim(),
+                url: normalizeUrl(x.url) || 'https://example.com',
+                tag: String(x.tag || 'misc').trim() || 'misc'
+              }));
+            if (cleaned.length) {
+              shortcuts = cleaned;
+              saveShortcuts();
+              renderTags();
+              renderChips();
+              setToast(`Imported ${cleaned.length} shortcuts`);
+            }
+          }
+        } catch {
+          setToast('Invalid JSON file');
+        }
+        importFile.value = '';
+      };
+      reader.readAsText(file);
+    };
+
+    const paletteBackdrop = document.getElementById('palette-backdrop');
+    const paletteInput = document.getElementById('palette-input');
+    const paletteList = document.getElementById('palette-list');
+    let paletteIndex = 0;
+
+    function getPaletteCommands() {
+      const cmds = [
+        { label: 'Trigger Watermark Ripple', kbd: 'FX', run: () => spawnRipple(window.innerWidth / 2, window.innerHeight / 2) },
+        { label: 'Toggle Turbo Spring Physics', kbd: 'PHYS', run: () => btnSpring.click() },
+        { label: 'Switch Stock: Swiss Rag', kbd: 'THEME', run: () => applyStockPreset('swiss') },
+        { label: 'Switch Stock: Broadsheet', kbd: 'THEME', run: () => applyStockPreset('news') },
+        { label: 'Switch Stock: Blueprint', kbd: 'THEME', run: () => applyStockPreset('draft') },
+        { label: 'Switch Stock: Carbon', kbd: 'THEME', run: () => applyStockPreset('carbon') }
+      ];
+      shortcuts.forEach(s => cmds.push({
+        label: `Open ${s.label}`,
+        kbd: s.tag || 'LINK',
+        run: () => {
+          const t = normalizeUrl(s.url);
+          if (t) location.href = t;
+        }
+      }));
+      return cmds;
+    }
+
+    function renderPalette() {
+      const filter = paletteInput.value.trim().toLowerCase();
+      const items = getPaletteCommands().filter(c => c.label.toLowerCase().includes(filter) || c.kbd.toLowerCase().includes(filter));
+      paletteList.innerHTML = '';
+      paletteIndex = Math.min(paletteIndex, Math.max(0, items.length - 1));
+      items.forEach((cmd, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `palette-item ${idx === paletteIndex ? 'selected' : ''}`;
+        const l = document.createElement('span');
+        l.textContent = cmd.label;
+        const k = document.createElement('span');
+        k.className = 'palette-kbd';
+        k.textContent = cmd.kbd;
+        btn.append(l, k);
+        btn.onclick = () => { closePalette(); cmd.run(); };
+        paletteList.appendChild(btn);
+      });
+      paletteList.children[paletteIndex]?.scrollIntoView({ block: 'nearest' });
+    }
+
+    function openPalette() {
+      paletteBackdrop.classList.add('open');
+      paletteInput.value = '';
+      paletteIndex = 0;
+      renderPalette();
+      setTimeout(() => paletteInput.focus(), 20);
+    }
+
+    function closePalette() {
+      paletteBackdrop.classList.remove('open');
+    }
+
+    document.getElementById('btn-palette').onclick = openPalette;
+    paletteBackdrop.onclick = (e) => { if (e.target === paletteBackdrop) closePalette(); };
+    paletteInput.oninput = () => { paletteIndex = 0; renderPalette(); };
+    paletteInput.onkeydown = (e) => {
+      const buttons = [...paletteList.querySelectorAll('.palette-item')];
+      if (e.key === 'Escape') closePalette();
+      else if (e.key === 'ArrowDown') { e.preventDefault(); paletteIndex = (paletteIndex + 1) % Math.max(1, buttons.length); renderPalette(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); paletteIndex = (paletteIndex - 1 + Math.max(1, buttons.length)) % Math.max(1, buttons.length); renderPalette(); }
+      else if (e.key === 'Enter' && buttons[paletteIndex]) buttons[paletteIndex].click();
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        paletteBackdrop.classList.contains('open') ? closePalette() : openPalette();
+      }
+    });
+
+    const wm = document.getElementById('wm');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let targetX = 0, targetY = 0, typingShift = 0, curX = 0, curY = 0, curS = 1, curR = 0, lastTelemetry = 0;
+    const wmCoords = document.getElementById('wm-coords');
+
+    function updateWatermark(now = 0) {
+      if (reducedMotion) return;
+      const k = turboSpring ? 0.19 : 0.075;
+      curX += ((typingShift + targetX * 28 + Math.sin(now * 0.0005) * 14) - curX) * k;
+      curY += ((targetY * 16 + Math.cos(now * 0.00038) * 6) - curY) * k;
+      curS += ((1 + Math.sin(now * 0.00065) * 0.015) - curS) * (k * 0.8);
+      curR += ((targetX * 1.4) - curR) * k;
+      wm.style.setProperty('--tx', `${curX.toFixed(2)}px`);
+      wm.style.setProperty('--ty', `${curY.toFixed(2)}px`);
+      wm.style.setProperty('--sc', curS.toFixed(4));
+      wm.style.setProperty('--rot', `${curR.toFixed(2)}deg`);
+      if (now - lastTelemetry > 66) {
+        lastTelemetry = now;
+        wmCoords.textContent = `dx ${curX.toFixed(0)}px · dy ${curY.toFixed(0)}px`;
+      }
+      requestAnimationFrame(updateWatermark);
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      targetX = (e.clientX / (window.innerWidth || 1) - 0.5) * 2;
+      targetY = (e.clientY / (window.innerHeight || 1) - 0.5) * 2;
+    }, { passive: true });
+    if (!reducedMotion) requestAnimationFrame(updateWatermark);
+
+    let focusSeconds = 0, focusTimer = null;
+    const btnFocus = document.getElementById('btn-focus');
+
+    function tick() {
+      const now = new Date();
+      if (!focusTimer) document.getElementById('clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('date-label').textContent = now.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short' });
+      const padText = (localStorage.getItem('bryze.scratchpad') || '').trim();
+      const words = padText ? padText.split(/\s+/).length : 0;
+      document.getElementById('pad-words').textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+      document.getElementById('pad-preview').textContent = padText || 'Empty local buffer';
+    }
+
+    btnFocus.onclick = () => {
+      if (focusTimer) {
+        clearInterval(focusTimer);
+        focusTimer = null;
+        focusSeconds = 0;
+        btnFocus.classList.remove('active');
+        tick();
+        return;
+      }
+      focusSeconds = 25 * 60;
+      btnFocus.classList.add('active');
+      setToast('25:00 Focus started');
+      focusTimer = setInterval(() => {
+        focusSeconds = Math.max(0, focusSeconds - 1);
+        document.getElementById('clock').textContent = `${String(Math.floor(focusSeconds / 60)).padStart(2, '0')}:${String(focusSeconds % 60).padStart(2, '0')}`;
+        if (focusSeconds === 0) {
+          clearInterval(focusTimer);
+          focusTimer = null;
+          btnFocus.classList.remove('active');
+          tick();
+        }
+      }, 1000);
+    };
+
+    tick();
+    setInterval(tick, 4000);
+
+    function isDarkHex(hex) {
+      const c = String(hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(c)) return false;
+      return (0.299 * parseInt(c.slice(0, 2), 16) + 0.587 * parseInt(c.slice(2, 4), 16) + 0.114 * parseInt(c.slice(4, 6), 16)) < 70;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const c = String(hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(c)) return `rgba(200, 40, 25, ${alpha})`;
+      return `rgba(${parseInt(c.slice(0, 2), 16)}, ${parseInt(c.slice(2, 4), 16)}, ${parseInt(c.slice(4, 6), 16)}, ${alpha})`;
+    }
+
+    function applyPayload(p, stockName) {
+      if (!p) return;
+      const root = document.documentElement.style;
+      for (const k of ['bg', 'bar', 'page', 'ink', 'muted', 'rule', 'hover', 'accent']) {
+        if (p[k]) root.setProperty(`--${k}`, p[k]);
+      }
+      root.setProperty('--accent-glow', hexToRgba(isDarkHex(p.accent) ? (p.ink || '#EFECE6') : p.accent, 0.32));
+      root.setProperty('--sans', p.serif ? '"Iowan Old Style", Georgia, serif' : '"Segoe UI Variable", "Bahnschrift", "Inter", system-ui, sans-serif');
+      if (stockName) document.getElementById('theme-readout').textContent = `Stock: ${stockName}`;
+    }
+
+    function applyStockPreset(name) {
+      const base = STOCKS[name] || STOCKS.swiss;
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem('bryze.widgets.v2') || '{}'); } catch {}
+      const next = { ...saved, stock: name };
+      localStorage.setItem('bryze.widgets.v2', JSON.stringify(next));
+      applyPayload({ ...base, accent: next.accent || '#C82819', serif: Boolean(next.serif) }, name);
+    }
+
+    function loadSavedTheme() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('bryze.widgets.v2') || '{}');
+        const k = saved.stock && STOCKS[saved.stock] ? saved.stock : 'swiss';
+        applyPayload({ ...STOCKS[k], accent: saved.accent || '#C82819', serif: Boolean(saved.serif) }, k);
+      } catch {}
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'bryze:theme') applyPayload(event.data.payload);
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'bryze.widgets.v2') loadSavedTheme();
+      if (event.key === 'bryze.scratchpad') tick();
+    });
+
+    loadSavedTheme();
+    renderTags();
+    renderChips();
+    updateQueryMode();
+  </script>
+</body>
+</html>
